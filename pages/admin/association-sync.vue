@@ -3,7 +3,7 @@
     <header class="yp-admin-head">
       <div>
         <h1 class="yp-admin-head__title">協會會員同步預覽</h1>
-        <p class="yp-admin-head__desc">比對協會名單與旅遊通會員，先找出重複與需確認的資料。</p>
+        <p class="yp-admin-head__desc">會員名單採手動更新。先產生同步預覽，再按「匯入符合條件的會員」。</p>
       </div>
       <div class="yp-admin-head__actions">
         <button
@@ -36,8 +36,7 @@
       {{ importResult.unchanged }} 筆、保留待確認 {{ importResult.held }} 筆。
     </p>
     <p v-if="status?.last_import" class="small text-muted">
-      最近成功同步：{{ formatTime(status.last_import.created_at) }} · 正式站每 5
-      分鐘同步；來源缺席暫不自動下架。
+      最近成功同步：{{ formatTime(status.last_import.created_at) }}。來源名單中缺少的會員會保留刊登。
     </p>
     <div v-if="status && !status.source_configured" class="alert alert-warning">
       尚未完成協會資料連線設定，請由網站管理者設定後再預覽。

@@ -140,7 +140,7 @@ try {
   })
   assert.equal(anonymous.status, 401)
   const cron = await fetch(base + '/api/cron/association-sync')
-  assert.equal(cron.status, 401)
+  assert.equal(cron.status, 404)
   assert.deepEqual(errors, [])
   const after = await fingerprint()
   assert.deepEqual(after, before)
@@ -162,7 +162,7 @@ try {
       statistics: true,
       desktop_mobile: true,
       anonymous_import: anonymous.status,
-      unauthorized_cron: cron.status,
+      removed_cron: cron.status,
       admin_status: statusResponse.status,
       admin_import_enabled: adminStatus?.can_import || false,
       page_errors: errors

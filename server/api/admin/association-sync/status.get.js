@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     source_configured:
       !!process.env.YTHMA_BNB_API_KEY &&
       (!process.env.YTHMA_BNB_API_URL || process.env.YTHMA_BNB_API_URL === ASSOCIATION_API_URL),
-    scheduled: enabled && process.env.VERCEL_ENV === 'production',
+    scheduled: false,
     persists_previews: false,
     supports_saved_reviews: true,
     supports_manual_links: true
