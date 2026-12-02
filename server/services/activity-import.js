@@ -1,6 +1,7 @@
 import { collectActivities, digest, sameEvent, possiblySameEvent, reviewReasons, safeSourceUrl, safeActivityImage, plainText, activitySources, opentixEventUrl } from './activity-sources.js'
 import { dateOnly, taipeiToday } from '../../utils/activity-dates.js'
 import { authoritativeActivityAliases } from './activity-official-pages.js'
+import { refreshActivityVideos } from './activity-video-refresh.js'
 
 export function collectionSummary(sources) {
   return sources.map(({ items, ...source }) => ({ ...source, fetched: items.length, current: items.filter(i => !i.expired).length, eligible: items.filter(i => !i.expired && !i.reasons.length).length, pending: items.filter(i => !i.expired && i.reasons.length).length }))
@@ -189,6 +190,7 @@ export async function syncActivities(pool, { dryRun = false } = {}) {
     return { dryRun: true, ok: sources.every(s => s.ok), summary: collectionSummary(sources), sources }
   }
   const client = await pool.connect()
+  let result
   try {
     await client.query('BEGIN')
     await acquireImportLock(client)
@@ -198,11 +200,12 @@ export async function syncActivities(pool, { dryRun = false } = {}) {
     const status = summary.every(s => s.ok) ? 'success' : summary.some(s => s.ok) ? 'partial' : 'failed'
     await client.query('UPDATE activity_import_runs SET status = $1, summary = $2::jsonb, finished_at = clock_timestamp() WHERE id = $3', [status, JSON.stringify(summary), run.id])
     await client.query('COMMIT')
-    return { ok: status === 'success', status, summary }
+    result = { ok: status === 'success', status, summary }
   } catch (error) {
     await client.query('ROLLBACK')
     throw error
   } finally { client.release() }
+  return { ...result, videos: await refreshActivityVideos(pool) }
 }
 
 export async function reviewImport(client, { source, externalId, action, data = {} }) {

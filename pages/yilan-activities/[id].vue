@@ -135,6 +135,17 @@
             <span>暫無活動圖片</span>
           </div>
 
+          <section v-if="activity.video" class="yp-card act-detail__desc">
+            <h2 class="yp-section-head__title mb-2">{{ activity.video.previous ? activity.video.year + ' 年上屆回顧' : '活動影片' }}</h2>
+            <a :href="activity.video.url" target="_blank" rel="noopener noreferrer">
+              <Icon name="ri:play-circle-line" /> {{ activity.video.title }}
+            </a>
+            <p class="small mb-0 mt-2">{{ activity.video.platform }} · {{ activity.video.creator }}</p>
+            <p v-if="activity.video.index === 'observe'" class="small mb-0">
+              影片索引來自<a href="https://youtube.observe.tw/" target="_blank" rel="noopener noreferrer">有影儀表板</a>
+            </p>
+          </section>
+
           <!-- 活動描述 -->
           <section v-if="activity.description" class="yp-card act-detail__desc">
             <h2 class="yp-section-head__title mb-3">活動介紹</h2>

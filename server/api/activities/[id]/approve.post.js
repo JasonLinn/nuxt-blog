@@ -1,5 +1,6 @@
 import { requireAdmin } from '../../../utils/admin-auth.js'
-import { query } from '~/server/utils/db.js'
+import { pool, query } from '~/server/utils/db.js'
+import { refreshActivityVideos } from '../../../services/activity-video-refresh.js'
 
 export default defineEventHandler(async (event) => {
   requireAdmin(event)
@@ -53,6 +54,7 @@ export default defineEventHandler(async (event) => {
     const adminName = 'Admin' // 暫時硬編碼
     
     const result = await query(updateSql, [adminName, parseInt(id)])
+    await refreshActivityVideos(pool, { activityId: result.rows[0].id })
     
     // TODO: 發送通知郵件給投稿人
     

@@ -2,6 +2,7 @@ import { getAdmin } from '../../utils/admin-auth.js'
 import { publicActivity } from '../../utils/security.js'
 import { withSiteImages } from '../../utils/site-images.js'
 import { query } from '~/server/utils/db.js'
+import { publicVideo } from '../../services/activity-videos.js'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -26,7 +27,8 @@ export default defineEventHandler(async (event) => {
         to_jsonb(yilan_activities)->>'image_source_url' AS image_source_url,
         to_jsonb(yilan_activities)->>'source_name' AS source_name,
         to_jsonb(yilan_activities)->>'source_url' AS source_url,
-        to_jsonb(yilan_activities)->>'last_synced_at' AS last_synced_at
+        to_jsonb(yilan_activities)->>'last_synced_at' AS last_synced_at,
+        to_jsonb(yilan_activities)->'video_lookup' AS video_lookup
       FROM yilan_activities 
       WHERE id = $1 ${admin ? '' : "AND status = 'approved'"}
     `
@@ -40,9 +42,11 @@ export default defineEventHandler(async (event) => {
       })
     }
     
+    const activity = { ...result.rows[0], video: publicVideo(result.rows[0]) }
+    delete activity.video_lookup
     return {
       success: true,
-      data: withSiteImages(admin ? result.rows[0] : publicActivity(result.rows[0])),
+      data: withSiteImages(admin ? activity : publicActivity(activity)),
       message: 'Activity fetched successfully'
     }
     
