@@ -1,5 +1,6 @@
 import { requireAdmin } from '../../../utils/admin-auth.js'
-import { query } from '~/server/utils/db.js'
+import { pool, query } from '~/server/utils/db.js'
+import { refreshActivityVideos } from '../../../services/activity-video-refresh.js'
 import { sendActivityApprovalEmail } from '~/server/utils/emailService.js'
 
 export default defineEventHandler(async (event) => {
@@ -55,6 +56,7 @@ export default defineEventHandler(async (event) => {
     
     const result = await query(updateSql, [adminName, parseInt(id)])
     
+    await refreshActivityVideos(pool, { activityId: result.rows[0].id })
     // 發送通知郵件給提交人
     try {
       if (activity.submitter_email) {

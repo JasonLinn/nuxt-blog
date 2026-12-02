@@ -135,6 +135,32 @@
             <span>暫無活動圖片</span>
           </div>
 
+          <section v-if="activity.video" class="yp-card act-detail__desc">
+            <h2 class="yp-section-head__title mb-2">{{ activity.video.previous ? activity.video.year + ' 年上屆回顧' : '活動影片' }}</h2>
+            <p class="mb-2">{{ activity.video.title }}</p>
+            <iframe
+              v-if="activity.video.embedUrl"
+              :key="activity.video.embedUrl"
+              :src="activity.video.embedUrl"
+              :title="activity.video.platform + ' 播放器：' + activity.video.title"
+              class="act-video-player"
+              :class="{ 'act-video-player--vertical': activity.video.vertical }"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+              <span class="small">{{ activity.video.platform }} · {{ activity.video.creator }}</span>
+              <a :href="activity.video.url" target="_blank" rel="noopener noreferrer">
+                觀看原片 <Icon name="ri:external-link-line" />
+              </a>
+            </div>
+            <p v-if="activity.video.index === 'observe'" class="small mb-0">
+              影片索引來自<a href="https://youtube.observe.tw/" target="_blank" rel="noopener noreferrer">有影儀表板</a>
+            </p>
+          </section>
+
           <!-- 活動描述 -->
           <section v-if="activity.description" class="yp-card act-detail__desc">
             <h2 class="yp-section-head__title mb-3">活動介紹</h2>
@@ -557,6 +583,21 @@ useHead(() => ({
 </script>
 
 <style scoped lang="scss">
+.act-video-player {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--yp-radius-md, 0.75rem);
+
+  &--vertical {
+    width: min(100%, 22rem);
+    aspect-ratio: 9 / 16;
+    margin-inline: auto;
+  }
+}
+
 .act-detail {
   &__skeleton-media {
     width: 100%;
