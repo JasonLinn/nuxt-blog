@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { dateOnly, taipeiToday } from '../../utils/activity-dates.js'
 import { officialPageSources, parseOfficialPage, parseSunmakeCover, hotSpringParade2026 } from './activity-official-pages.js'
+import { luodongExhibitions, fetchLuodongExhibitions, isLuodongCover } from './activity-luodong.js'
 
 const cultureUrl = category => `https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?category=${category}&method=doFindTypeJ`
 export const activitySources = [
@@ -8,6 +9,7 @@ export const activitySources = [
   { id: 'yilan-site', name: '宜蘭勁好玩', official: true, organizerOptional: true, descriptionOptional: true, url: 'https://travel.yilan.gov.tw/zh-tw/events/', feed: 'https://travel.yilan.gov.tw/zh-tw/events/', format: 'yilan-calendar' },
   { id: 'culture-other', name: '文化部（其他藝文類別）', official: true, organizerOptional: true, descriptionOptional: true, url: 'https://data.gov.tw/dataset/6478', feed: cultureUrl('all'), fallbackFeed: 'https://cloud.culture.tw/frontsite/opendata/activityOpenDataJsonAction.do?category=all&method=doFindActivitiesByCategory', format: 'json', otherCategories: true },
   ...officialPageSources,
+  luodongExhibitions,
   { id: 'opentix-yilan', name: 'OPENTIX 兩廳院文化生活', official: true, organizerOptional: true, descriptionOptional: true, url: 'https://www.opentix.life/search', feed: 'https://search.opentix.life/search', format: 'opentix' }
 ]
 export const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -24,7 +26,9 @@ export function safeActivityImage(value) {
   const safe = safeSourceUrl(value)
   if (!safe) return null
   if (safe === hotSpringParade2026.image) return safe
-  const { hostname, pathname } = new URL(safe)
+  const url = new URL(safe)
+  const { hostname, pathname } = url
+  if (isLuodongCover(url)) return safe
   if (hostname === 'travel.yilan.gov.tw' && pathname.startsWith('/_api/content/images/')) return safe
   if (hostname === 'admin.px-sunmake.org.tw' && /^\/Public\/(exhibition|post)\/\d+\//.test(pathname)) return safe
   if (hostname === 'admin.px-sunmake.org.tw' && /^\/Public\/show\/1045\/[^/]+\.(png|jpe?g|webp)$/i.test(pathname)) return safe
@@ -189,6 +193,11 @@ async function fetchSourceBytes(url, fetcher, allowHtml = false, timeoutMs = 200
 }
 
 async function fetchSourceDetails(source, fetcher = fetch, now = new Date(), fallback = false) {
+  if (source.format === 'luodong-exhibitions') {
+    const readHtml = async url => (await fetchSourceBytes(url, fetcher, true)).toString('utf8')
+    const { items, rawCount } = await fetchLuodongExhibitions(readHtml)
+    return { items, rawCount, contentHash: digest(items), feedUrl: source.feed }
+  }
   if (source.format === 'opentix') return fetchOpentixYilan(source, fetcher)
   if (source.format === 'official-page') {
     const buffer = await fetchSourceBytes(source.feed, fetcher, true)
