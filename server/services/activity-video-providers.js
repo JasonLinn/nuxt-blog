@@ -1,4 +1,5 @@
 import { parse } from 'node-html-parser'
+import { get } from 'node:https'
 import { videoLink, eventTerms, matchEdition } from './activity-videos.js'
 
 // Only fixed provider endpoints and canonical links returned by videoLink are fetched.
@@ -115,6 +116,51 @@ export async function searchVideos(event, { today, signal }) {
   }
 }
 
+// YouTube oEmbed omits the upload date. Read the original watch page's public
+// structured metadata for undated web-search results; never use a model's date.
+async function youtubePublishDate(link, signal) {
+  const id = new URL(link.url).searchParams.get('v') || link.url.split('/').at(-1)
+  const timeout = AbortSignal.timeout(6500)
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout
+  return new Promise((resolve, reject) => {
+    const request = get(
+      'https://www.youtube.com/watch?v=' + id,
+      {
+        signal: requestSignal,
+        maxHeaderSize: 131072
+      },
+      async (response) => {
+        try {
+          if (response.statusCode !== 200) {
+            response.resume()
+            resolve(null)
+            return
+          }
+          let text = ''
+          response.setEncoding('utf8')
+          for await (const chunk of response) {
+            text += chunk
+            const date =
+              text.match(/<meta\s+itemprop="datePublished"\s+content="(\d{4}-\d\d-\d\d)/)?.[1] ||
+              text.match(
+                /"playerMicroformatRenderer"\s*:\s*\{[\s\S]{0,45000}?"publishDate"\s*:\s*"(\d{4}-\d\d-\d\d)/
+              )?.[1]
+            if (date) {
+              resolve(date)
+              return
+            }
+            if (text.length > 2000000) break
+          }
+          resolve(null)
+        } catch (error) {
+          reject(error)
+        }
+      }
+    )
+    request.on('error', reject)
+  })
+}
+
 export async function verifyOriginal(candidate, signal) {
   const link = videoLink(candidate.url)
   if (!link) return null
@@ -129,7 +175,11 @@ export async function verifyOriginal(candidate, signal) {
       return {
         title: data.title,
         creator: data.author_name,
-        published: candidate.published || null
+        published:
+          candidate.published ||
+          (candidate.index === 'openai' && link.platform === 'YouTube'
+            ? await youtubePublishDate(link, signal)
+            : null)
       }
     }
     const page = parse(await responseText(link.url, signal))

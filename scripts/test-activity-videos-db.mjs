@@ -54,6 +54,36 @@ try {
     discover: async () => ({ clip: null, incomplete: false })
   })
   assert.equal(publicVideo(await row(), now), null)
+  let searches = 0
+  const fallbackSearch = async () => {
+    searches++
+    return []
+  }
+  const discoverFallback = async (_event, options) => {
+    await options.fallbackSearch()
+    return { clip, incomplete: false }
+  }
+  const paid = () =>
+    refreshActivityVideos(client, { now, fallbackSearch, discover: discoverFallback })
+  assert.equal((await paid()).checked, 1)
+  assert.equal((await paid()).checked, 0)
+  assert.equal(searches, 1)
+  const later = new Date('2026-12-05T06:00:00Z')
+  await refreshActivityVideos(client, {
+    now: later,
+    discover: async () => ({ clip, incomplete: false })
+  })
+  assert.equal(
+    (
+      await refreshActivityVideos(client, {
+        now: later,
+        fallbackSearch,
+        discover: discoverFallback
+      })
+    ).checked,
+    0
+  )
+  assert.equal(searches, 1)
   console.log(
     'Approved-only search, cooldown, attribution, edit invalidation, stale write protection and empty result passed.'
   )

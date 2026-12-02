@@ -51,10 +51,11 @@ const compact = (value) =>
     .replace(/[\p{P}\p{S}\s]/gu, '')
 const towns = /宜蘭|羅東|礁溪|頭城|蘇澳|冬山|五結|三星|員山|壯圍|大同鄉|南澳/g
 const visual =
-  /實拍|現場|直擊|花絮|精華|導覽|記錄|紀錄|盛況|回顧|逛展|開幕|登場|起跑|巡禮|預告片|after.?movie|#shorts\b|#reels?\b/i
+  /實拍|現場|直擊|花絮|精華|導覽|記錄|紀錄|盛況|回顧|逛展|開幕|登場|起跑|完賽|巡禮|預告片|文宣影片|特展亮點|after.?movie|#shorts\b|#reels?\b/i
 
 export function eventTerms(title) {
   const clean = String(title || '')
+    .replace(/[—－]/g, '｜')
     .normalize('NFKC')
     .replace(/20\d{2}年?|第\s*\d+\s*屆/g, '')
     .trim()
@@ -82,7 +83,12 @@ export function matchEdition(event, clip, today) {
     )
   )
     return null
-  const subtitleMatches = Boolean(subtitle && normalized.includes(compact(subtitle)))
+  const subject = compact(subtitle).replace(/(?:歌仔戲)?特展$/, '')
+  const subtitleMatches = Boolean(
+    subtitle &&
+      (normalized.includes(compact(subtitle)) ||
+        (subject.length >= 3 && normalized.includes(subject) && normalized.includes('特展')))
+  )
   const nameNeedsContext =
     compact(event.location).includes(compact(name)) || (subtitle && compact(name).length <= 5)
   if (nameNeedsContext && !subtitleMatches) return null
@@ -204,29 +210,44 @@ export async function discoverVideo(event, options = {}) {
   // Revalidate saved material as well. A private/deleted video can disappear
   // while the activity remains approved.
   if (options.previous) candidates = [options.previous, ...candidates]
-  const seen = new Set(),
-    verified = []
+  const verified = []
   let previousUnavailable = false
-  for (const c of candidates) {
-    const link = videoLink(c.url)
-    if (!link || seen.has(link.url)) continue
-    seen.add(link.url)
+  async function verifyCandidates(list) {
+    const seen = new Set(verified.map((clip) => clip.url))
+    for (const c of list) {
+      const link = videoLink(c.url)
+      if (!link || seen.has(link.url)) continue
+      seen.add(link.url)
+      try {
+        const original = await verify(c, options.signal)
+        if (!original?.creator) continue
+        const year = matchEdition(event, original, taipeiToday(now))
+        if (year)
+          verified.push({
+            ...link,
+            title: original.title.slice(0, 300),
+            creator: original.creator.slice(0, 160),
+            year,
+            published: dateOnly(original.published),
+            index: c.index || null
+          })
+      } catch {
+        incomplete = true
+        if (c === options.previous) previousUnavailable = true
+      }
+    }
+  }
+  await verifyCandidates(candidates)
+  const currentYear = Number(dateOnly(event.event_date)?.slice(0, 4))
+  if (options.fallbackSearch && !verified.some((clip) => clip.year === currentYear)) {
     try {
-      const original = await verify(c, options.signal)
-      if (!original?.creator) continue
-      const year = matchEdition(event, original, taipeiToday(now))
-      if (year)
-        verified.push({
-          ...link,
-          title: original.title.slice(0, 300),
-          creator: original.creator.slice(0, 160),
-          year,
-          published: dateOnly(original.published),
-          index: c.index || null
-        })
+      const extra = await options.fallbackSearch(event, {
+        today: taipeiToday(now),
+        signal: options.signal
+      })
+      await verifyCandidates(extra)
     } catch {
       incomplete = true
-      if (c === options.previous) previousUnavailable = true
     }
   }
   verified.sort(
