@@ -37,7 +37,7 @@ async function refreshBatch(db, { activityId, discover, now, signal, fallbackSea
             CASE WHEN $5::boolean THEN
               (a.video_lookup->>'token' IS NULL OR (a.video_lookup->>'after')::timestamptz <= $3::timestamptz)
               AND (a.video_lookup->>'aiAfter' IS NULL OR (a.video_lookup->>'aiAfter')::timestamptz <= $3::timestamptz)
-              AND (a.video_lookup->'clip'->>'year' IS DISTINCT FROM to_char(a.event_date,'YYYY') OR (a.video_lookup->>'validUntil')::timestamptz <= $3::timestamptz)
+              AND (a.video_lookup->'clip'->>'url' IS NULL OR (a.video_lookup->>'validUntil')::timestamptz <= $3::timestamptz)
             ELSE (a.video_lookup->>'after')::timestamptz <= $3::timestamptz END)
         ORDER BY (CASE WHEN $5::boolean THEN a.video_lookup->>'aiAfter' ELSE a.video_lookup->>'after' END)::timestamptz ASC NULLS FIRST, a.id DESC
         LIMIT $6 FOR UPDATE SKIP LOCKED
@@ -58,11 +58,7 @@ async function refreshBatch(db, { activityId, discover, now, signal, fallbackSea
           now,
           signal
         })
-        const days = result.incomplete
-          ? 1
-          : result.clip?.year === Number(row.event_date.slice(0, 4))
-          ? 7
-          : 2
+        const days = result.incomplete ? 1 : result.clip ? 7 : 2
         const keepPrevious =
           !result.clip &&
           result.previousUnavailable &&

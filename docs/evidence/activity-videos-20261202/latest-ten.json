@@ -1,0 +1,191 @@
+{
+  "searched_on": "2026-12-02",
+  "selection": "正式活動列表依新增時間由新到舊的前 10 場（已核准、尚未結束）",
+  "activities": [
+    {
+      "id": 98,
+      "title": "虛實交映—日本當代女性藝術家的雙向感知",
+      "activity_url": "https://yilanpass.com/yilan-activities/98",
+      "key": [
+        "虛實交映—日本當代女性藝術家的雙向感知",
+        "2026-11-21",
+        "2027-03-14",
+        "羅東文化工場 2 樓天空藝廊（宜蘭縣羅東鎮純精路一段96號）"
+      ],
+      "official_source": "https://lcwh.e-land.gov.tw/News_Content.aspx?n=2773&s=412077",
+      "clip": null,
+      "note": "查到展覽公告；尚未核實這檔展覽的單支原片。"
+    },
+    {
+      "id": 97,
+      "title": "卡通大冒險2.0－紅白藍大作戰",
+      "activity_url": "https://yilanpass.com/yilan-activities/97",
+      "key": [
+        "卡通大冒險2.0－紅白藍大作戰",
+        "2027-01-23",
+        "2027-01-23",
+        "宜蘭縣宜蘭市中山路二段482號 宜蘭演藝廳"
+      ],
+      "official_source": "https://www.opentix.life/event/2125435012744892417",
+      "clip": null,
+      "note": "可辨識的宜蘭場影片較早；另有 2026 演出片段，無法確認為紅白藍大作戰或同活動上一屆。"
+    },
+    {
+      "id": 92,
+      "title": "奏樂·節律 2026聲納年度音樂會宜蘭合唱寓教於樂系列4",
+      "activity_url": "https://yilanpass.com/yilan-activities/92",
+      "key": [
+        "奏樂·節律 2026聲納年度音樂會宜蘭合唱寓教於樂系列4",
+        "2026-12-12",
+        "2026-12-12",
+        "宜蘭縣宜蘭市中山路二段482號 宜蘭演藝廳"
+      ],
+      "official_source": "https://www.opentix.life/event/2105588417772429313",
+      "clip": null,
+      "note": "查到合唱團介紹及早年其他節目，尚未核實這場年度音樂會的影片。"
+    },
+    {
+      "id": 91,
+      "title": "宜蘭搖擺到紐約!-蘭燈爵士團新年音樂會",
+      "activity_url": "https://yilanpass.com/yilan-activities/91",
+      "key": [
+        "宜蘭搖擺到紐約!-蘭燈爵士團新年音樂會",
+        "2027-01-03",
+        "2027-01-03",
+        "宜蘭縣宜蘭市中山路二段482號 宜蘭演藝廳"
+      ],
+      "official_source": "https://www.opentix.life/event/2117445150397403136",
+      "clip": null,
+      "note": "查到樂團其他合作演出，尚未核實這場新年音樂會的影片。"
+    },
+    {
+      "id": 88,
+      "title": "2026 紙廠電影院－中興57影展",
+      "activity_url": "https://yilanpass.com/yilan-activities/88",
+      "key": [
+        "2026 紙廠電影院－中興57影展",
+        "2026-11-07",
+        "2026-12-12",
+        "宜蘭縣五結鄉中興文化創意園區・57影視中心"
+      ],
+      "official_source": "https://travel.yilan.gov.tw/zh-tw/event/376/",
+      "clip": {
+        "platform": "YouTube",
+        "url": "https://www.youtube.com/watch?v=g2osO2MLnW4",
+        "title": "跟著影像一起動起來「2025紙廠電影院~中興57影展」開幕!!",
+        "creator": "宜蘭大新聞張金源",
+        "year": 2025,
+        "published": "2025-09-21",
+        "index": "editorial"
+      },
+      "edition": "上屆",
+      "kind": "媒體開幕報導"
+    },
+    {
+      "id": 87,
+      "title": "2027 杏輝宜蘭馬拉松",
+      "activity_url": "https://yilanpass.com/yilan-activities/87",
+      "key": [
+        "2027 杏輝宜蘭馬拉松",
+        "2027-04-10",
+        "2027-04-10",
+        "宜蘭縣宜蘭市中山路一段755號（宜蘭運動公園）"
+      ],
+      "official_source": "https://travel.yilan.gov.tw/zh-tw/event/371/",
+      "clip": {
+        "platform": "YouTube",
+        "url": "https://www.youtube.com/watch?v=iY42yyjAbTM",
+        "title": "2026杏輝宜蘭馬拉松 跑進蘭陽平原感受春日活力",
+        "creator": "宜蘭新聞",
+        "year": 2026,
+        "published": "2026-04-12",
+        "index": "editorial"
+      },
+      "edition": "上屆",
+      "kind": "賽後報導"
+    },
+    {
+      "id": 85,
+      "title": "感恩十載謝平安系列活動｜文化展示Ｘ平安遶境Ｘ民俗體驗",
+      "activity_url": "https://yilanpass.com/yilan-activities/85",
+      "key": [
+        "感恩十載謝平安系列活動｜文化展示Ｘ平安遶境Ｘ民俗體驗",
+        "2026-11-18",
+        "2026-12-18",
+        "宜蘭縣五結鄉宜蘭傳藝園區（廣孝堂、文昌祠、廟埕廣場、逗陣廣場）"
+      ],
+      "official_source": "https://travel.yilan.gov.tw/zh-tw/event/365/",
+      "clip": {
+        "platform": "YouTube",
+        "url": "https://www.youtube.com/watch?v=QxUmD566WTA",
+        "title": "【季度宣傳】 2026 秋遊去《感恩十載 傳藝謝平安》",
+        "creator": "宜蘭傳藝園區(NCFTA Yilan Park)",
+        "year": 2026,
+        "published": "2026-10-01",
+        "index": "editorial"
+      },
+      "edition": "本屆",
+      "kind": "主辦園區本屆宣傳片"
+    },
+    {
+      "id": 84,
+      "title": "謝平安・龜遊傳藝｜跟著柑仔龜尋五福",
+      "activity_url": "https://yilanpass.com/yilan-activities/84",
+      "key": [
+        "謝平安・龜遊傳藝｜跟著柑仔龜尋五福",
+        "2026-11-03",
+        "2027-01-03",
+        "宜蘭縣五結鄉宜蘭傳藝園區魯班街及臨水街店家"
+      ],
+      "official_source": "https://travel.yilan.gov.tw/zh-tw/event/363/",
+      "clip": null,
+      "note": "園區影片涵蓋十週年及柑仔龜製作，尚未核實這項尋五福闖關活動的影片。"
+    },
+    {
+      "id": 83,
+      "title": "2026 礁溪溫泉燈花季",
+      "activity_url": "https://yilanpass.com/yilan-activities/83",
+      "key": [
+        "2026 礁溪溫泉燈花季",
+        "2026-11-19",
+        "2027-02-21",
+        "宜蘭縣礁溪鄉礁溪溫泉區"
+      ],
+      "official_source": "https://travel.yilan.gov.tw/zh-tw/event/375/",
+      "clip": {
+        "platform": "YouTube",
+        "url": "https://www.youtube.com/watch?v=jycxvg9IYNo",
+        "title": "「2025礁溪溫泉燈花季」璀璨開幕四大展區 點亮冬夜浪漫(宜蘭大新聞/記者蕭夢麟礁溪報導)",
+        "creator": "宜蘭大新聞張金源",
+        "year": 2025,
+        "published": "2025-11-28",
+        "index": "editorial"
+      },
+      "edition": "上屆",
+      "kind": "媒體開幕報導"
+    },
+    {
+      "id": 82,
+      "title": "2026 冬戀蘭陽溫泉季系列活動",
+      "activity_url": "https://yilanpass.com/yilan-activities/82",
+      "key": [
+        "2026 冬戀蘭陽溫泉季系列活動",
+        "2026-10-15",
+        "2027-02-28",
+        "宜蘭縣礁溪鄉礁溪溫泉區（各子活動場地依主辦公告）"
+      ],
+      "official_source": "https://taiwanhotspring.net/News-Content.aspx?a=4307&l=1",
+      "clip": {
+        "platform": "YouTube",
+        "url": "https://www.youtube.com/watch?v=s6K492F5Fao",
+        "title": "✨ 2025 冬戀蘭陽溫泉季 12/05–12/14 暖心登場！ ✨12/07日14:00開始盛大開幕及踩街嘉年華",
+        "creator": "宜蘭新聞",
+        "year": 2025,
+        "published": "2025-12-07",
+        "index": "editorial"
+      },
+      "edition": "上屆",
+      "kind": "開幕與踩街活動介紹"
+    }
+  ]
+}

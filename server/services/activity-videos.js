@@ -198,18 +198,9 @@ export async function discoverVideo(event, options = {}) {
   const now = options.now || new Date()
   const search = options.search || searchVideos,
     verify = options.verify || verifyOriginal
-  let candidates = [],
-    incomplete = false
-  try {
-    const result = await search(event, { today: taipeiToday(now), signal: options.signal })
-    candidates = result.candidates
-    incomplete = result.incomplete
-  } catch {
-    incomplete = true
-  }
-  // Revalidate saved material as well. A private/deleted video can disappear
-  // while the activity remains approved.
-  if (options.previous) candidates = [options.previous, ...candidates]
+  const today = taipeiToday(now)
+  const currentYear = Number(dateOnly(event.event_date)?.slice(0, 4))
+  let incomplete = false
   const verified = []
   let previousUnavailable = false
   async function verifyCandidates(list) {
@@ -221,7 +212,14 @@ export async function discoverVideo(event, options = {}) {
       try {
         const original = await verify(c, options.signal)
         if (!original?.creator) continue
-        const year = matchEdition(event, original, taipeiToday(now))
+        // Editorial selections are bound to the event key when claimed from the DB.
+        const sameReviewedFilm =
+          c === options.previous &&
+          c.index === 'editorial' &&
+          original.title === c.title &&
+          original.creator === c.creator &&
+          [currentYear, currentYear - 1].includes(c.year)
+        const year = sameReviewedFilm ? c.year : matchEdition(event, original, today)
         if (year)
           verified.push({
             ...link,
@@ -237,12 +235,21 @@ export async function discoverVideo(event, options = {}) {
       }
     }
   }
-  await verifyCandidates(candidates)
-  const currentYear = Number(dateOnly(event.event_date)?.slice(0, 4))
-  if (options.fallbackSearch && !verified.some((clip) => clip.year === currentYear)) {
+  if (options.previous) {
+    await verifyCandidates([options.previous])
+    if (verified.length) return { clip: verified[0], incomplete, previousUnavailable }
+  }
+  try {
+    const result = await search(event, { today, signal: options.signal })
+    incomplete ||= result.incomplete
+    await verifyCandidates(result.candidates)
+  } catch {
+    incomplete = true
+  }
+  if (options.fallbackSearch && !verified.length) {
     try {
       const extra = await options.fallbackSearch(event, {
-        today: taipeiToday(now),
+        today,
         signal: options.signal
       })
       await verifyCandidates(extra)

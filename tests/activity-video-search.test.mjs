@@ -18,6 +18,43 @@ const current = {
 }
 const now = new Date('2026-12-02T02:00:00Z')
 
+test('a reviewed previous-edition film is revalidated without searching again', async () => {
+  const event = { title: '2027 杏輝宜蘭馬拉松', location: '宜蘭', event_date: '2027-04-10' }
+  const previous = {
+    url,
+    year: 2026,
+    title: '2026杏輝宜蘭馬拉松 跑進蘭陽平原感受春日活力',
+    creator: '宜蘭新聞',
+    index: 'editorial'
+  }
+  let searches = 0
+  const search = async () => {
+    searches++
+    return { candidates: [], incomplete: false }
+  }
+  const fallbackSearch = async () => {
+    searches++
+    return []
+  }
+  const result = await discoverVideo(event, {
+    now,
+    previous,
+    verify: async () => previous,
+    search,
+    fallbackSearch
+  })
+  assert.equal(result.clip?.year, 2026)
+  assert.equal(searches, 0)
+  const changed = await discoverVideo(event, {
+    now,
+    previous,
+    verify: async () => ({ ...previous, title: '另一場活動' }),
+    search,
+    fallbackSearch
+  })
+  assert.equal(changed.clip, null)
+})
+
 test('only original platform links returned by web search can be used', async () => {
   let request
   const result = await searchOpenAIVideos(show, {
