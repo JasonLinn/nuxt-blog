@@ -22,7 +22,7 @@
 
 ### 活動影片
 
-正式匯入或人工核准後，系統查詢有影儀表板和宜蘭大新聞的公開索引，也核對活動資料中的原片連結。設定伺服器端 `BRAVE_SEARCH_API_KEY` 可增加跨站影片搜尋。只收公開且能從原平台核對標題、創作者、活動及年份的 YouTube 影片、Shorts、Facebook 或 Instagram Reel 和 TikTok 影片。前台最多顯示一筆，點選後開啟原片。
+正式匯入或人工核准後，系統查詢有影儀表板和宜蘭大新聞的公開索引，也核對活動資料中的原片連結。設定伺服器端 `BRAVE_SEARCH_API_KEY` 可增加跨站影片搜尋。只收公開且能從原平台核對標題、創作者、活動及年份的 YouTube 影片、Shorts、Facebook 或 Instagram Reel 和 TikTok 影片。活動頁最多顯示一個原平台播放器，訪客可直接按播放，下方保留作者與「觀看原片」連結。
 
 當屆素材優先，上一年度同活動的素材會標示回顧年份。沒有適合的影片時詳情頁保持空白。搜尋或平台暫停服務時仍正常收錄活動，後續同步會重試。正式部署前以現有活動 migration 指令套用 `20261202_activity_video.sql`。資料庫整合測試可執行 `node --env-file=.env scripts/test-activity-videos-db.mjs`。
 

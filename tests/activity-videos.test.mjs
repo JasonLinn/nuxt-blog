@@ -179,3 +179,50 @@ test('a video released before opening cannot be footage of the current event', (
     2026
   )
 })
+
+test('activity detail exposes only supported original platform players', () => {
+  const sources = [
+    [
+      'https://www.youtube.com/watch?v=abcdefghijk',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk?playsinline=1',
+      false
+    ],
+    [
+      'https://www.youtube.com/shorts/abcdefghijk',
+      'https://www.youtube-nocookie.com/embed/abcdefghijk?playsinline=1',
+      true
+    ],
+    [
+      'https://www.instagram.com/reel/Abc_123/',
+      'https://www.instagram.com/reel/Abc_123/embed/',
+      true
+    ],
+    [
+      'https://www.tiktok.com/@creator/video/123456789',
+      'https://www.tiktok.com/player/v1/123456789?autoplay=0',
+      true
+    ],
+    [
+      'https://www.facebook.com/reel/123456789',
+      'https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Freel%2F123456789&show_text=false&autoplay=false',
+      true
+    ]
+  ]
+  for (const [url, src, vertical] of sources) {
+    const video_lookup = {
+      key: [event.title, event.event_date, event.end_date, event.location],
+      clip: { ...clip, url, year: 2025 },
+      validUntil: '2026-12-25T00:00:00Z'
+    }
+    const video = publicVideo({ ...event, video_lookup }, now)
+    assert.equal(video.embedUrl, src)
+    assert.equal(video.vertical, vertical)
+    assert.equal(video.url, url)
+  }
+  const invalid = {
+    key: [event.title, event.event_date, event.end_date, event.location],
+    clip: { ...clip, url: 'https://unrelated.example/player', year: 2025 },
+    validUntil: '2026-12-25T00:00:00Z'
+  }
+  assert.equal(publicVideo({ ...event, video_lookup: invalid }, now), null)
+})

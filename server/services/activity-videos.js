@@ -129,6 +129,33 @@ export function matchEdition(event, clip, today) {
   return edition
 }
 
+// Called only with a canonical single-video URL returned by videoLink.
+function platformPlayer(link) {
+  const url = new URL(link.url)
+  const parts = url.pathname.split('/').filter(Boolean)
+  if (link.platform === 'YouTube') {
+    const id = url.searchParams.get('v') || parts[1]
+    return {
+      embedUrl: 'https://www.youtube-nocookie.com/embed/' + id + '?playsinline=1',
+      vertical: parts[0] === 'shorts'
+    }
+  }
+  if (link.platform === 'Instagram') {
+    return { embedUrl: link.url + 'embed/', vertical: true }
+  }
+  if (link.platform === 'TikTok') {
+    return {
+      embedUrl: 'https://www.tiktok.com/player/v1/' + parts.at(-1) + '?autoplay=0',
+      vertical: true
+    }
+  }
+  const params = new URLSearchParams({ href: link.url, show_text: 'false', autoplay: 'false' })
+  return {
+    embedUrl: 'https://www.facebook.com/plugins/video.php?' + params,
+    vertical: parts[0] === 'reel'
+  }
+}
+
 export function publicVideo(event, now = new Date()) {
   const state = event.video_lookup
   const clip = state?.clip
@@ -151,6 +178,7 @@ export function publicVideo(event, now = new Date()) {
     return null
   return {
     ...link,
+    ...platformPlayer(link),
     title: clip.title,
     creator: clip.creator,
     year: clip.year,
