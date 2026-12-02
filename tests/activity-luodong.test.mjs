@@ -69,3 +69,22 @@ test('new exhibition announcements on a second listing page are discovered witho
   assert.ok(s.ok)
   assert.deepEqual(s.items.map(i => i.external_id), ['11','12'])
 })
+test('an ambiguous or conflicting period remains reviewable even when its printed end is in the past', async () => {
+  for (const options of [
+    { title: '115.12.20~03.14 | 跨年展' },
+    { title: '115.12.20~115.03.14 | 日期誤植' },
+    { title: '115.10.01~115.11.01 | 日期衝突', body: '展期：2026/11/22～2027/03/14' },
+    { title: '115.13.01~115.11.01 | 無效月份' }
+  ]) {
+    const { source } = await collect(options)
+    assert.equal(source.items[0].expired, false)
+    assert.ok(source.items[0].reasons.length)
+  }
+})
+
+test('a prior exhibition venue cannot supply the current exhibition venue', async () => {
+  for (const body of ['上一屆於羅東文化工場天空藝廊展出。本屆展出地點另行公告。', '上屆展出地點：羅東文化工場天空藝廊。']) {
+    const { source } = await collect({body})
+    assert.ok(source.items[0].reasons.includes('缺少活動地點'))
+  }
+})

@@ -69,12 +69,15 @@ function exhibitionDetail(html, listing) {
     if (url && url.protocol === 'https:' && isLuodongCover(url) &&
         url.pathname.split('/').at(-2) === item.external_id) images.push(url.origin + url.pathname)
   }
-  const period = body.match(/(?:展期|展覽期間|展出期間|展覽日期)\s*[：:]\s*([^\n]+)/)
+  const period = body.match(/(?:^|[\n。；])\s*(?:本屆|本次)?(?:展期|展覽期間|展出期間|展覽日期)\s*[：:]\s*([^\n]+)/)
   const detailDates = exhibitionDates(period?.[1] || '')
   const conflict = !!(period && item.event_date &&
     (item.event_date !== detailDates.event_date || item.end_date !== detailDates.end_date))
-  const venue = body.match(/(?:展覽地點|展出地點|展場|展於|於)\s*[：:為]?\s*(羅東文化工場\s*(?:[2二]樓\s*)?(?:天空藝廊|棚架廣場|飄浮月台))/)
-  return { ...item, ...(item.event_date ? {} : detailDates), description: body, activity_type: '文化藝術',
+  const dates = item.event_date ? item : detailDates
+  // The importer skips past candidates before review. Only a consistent period can establish expiry.
+  const endDate = dates.event_date && dates.end_date >= dates.event_date && !conflict ? dates.end_date : null
+  const venue = body.match(/(?:^|[\n。；])\s*(?:本屆|本次)?(?:展覽地點|展出地點|主展場|展場)\s*[：:為]\s*(羅東文化工場\s*(?:[2二]樓\s*)?(?:天空藝廊|棚架廣場|飄浮月台))(?=[\s，。、；（(]|$)/)
+  return { ...item, event_date: dates.event_date, end_date: endDate, description: body, activity_type: '文化藝術',
     location: venue ? '宜蘭縣羅東鎮純精路一段96號 ' + venue[1] : '', source_conflict: conflict,
     organizer_name: '', images: [...new Set(images)].slice(0, 8),
     cancelled: /取消|延期|停辦|停展/.test(heading + ' ' + body) }
