@@ -66,7 +66,7 @@ export function eventTerms(title) {
 
 // Require the original video's event name. A publication timestamp by itself
 // cannot turn an older clip of the same venue into a previous edition.
-export function matchEdition(event, clip) {
+export function matchEdition(event, clip, today) {
   const start = dateOnly(event.event_date),
     end = dateOnly(event.end_date) || start
   if (!start) return null
@@ -82,16 +82,20 @@ export function matchEdition(event, clip) {
     )
   )
     return null
+  const subtitleMatches = Boolean(subtitle && normalized.includes(compact(subtitle)))
+  const nameNeedsContext =
+    compact(event.location).includes(compact(name)) || (subtitle && compact(name).length <= 5)
+  if (nameNeedsContext && !subtitleMatches) return null
+  const places = (event.title + String(event.location || '')).match(towns) || []
+  const local = places.some((place) => title.includes(place))
+  const localChannel = places.some((place) => String(clip.creator || '').includes(place))
   if (
-    compact(event.location).includes(compact(name)) &&
-    (!subtitle || !normalized.includes(compact(subtitle)))
+    !subtitleMatches &&
+    !local &&
+    /台北|臺北|新北|桃園|台中|臺中|台南|臺南|高雄|花蓮|台東|臺東/.test(title)
   )
     return null
-  const local = ((event.title + String(event.location || '')).match(towns) || []).some((place) =>
-    (title + String(clip.creator || '')).includes(place)
-  )
-  if ((!local && !(subtitle && normalized.includes(compact(subtitle)))) || !visual.test(title))
-    return null
+  if ((!local && !localChannel && !subtitleMatches) || !visual.test(title)) return null
   const years = new Set(
     [...title.matchAll(/(?<!\d)(20\d{2})(?!\d)|(1\d{2})年/g)].map((m) =>
       m[1] ? Number(m[1]) : Number(m[2]) + 1911
@@ -105,7 +109,15 @@ export function matchEdition(event, clip) {
     ? year
     : null
   if (edition !== year && edition !== year - 1) return null
-  if (published && Number(published.slice(0, 4)) < edition && !/預告片/.test(title)) return null
+  if (published && today && published > today) return null
+  const trailer = /預告片/.test(title)
+  if (
+    !trailer &&
+    edition === year &&
+    ((published && published < start) || (today && today < start))
+  )
+    return null
+  if (!trailer && published && Number(published.slice(0, 4)) < edition) return null
   // A numbered edition distinguishes consecutive editions of the same series.
   const eventNumber = String(event.title).match(/第\s*(\d+)\s*屆/)
   const clipNumber = title.match(/第\s*(\d+)\s*屆/)
@@ -174,7 +186,7 @@ export async function discoverVideo(event, options = {}) {
     try {
       const original = await verify(c, options.signal)
       if (!original?.creator) continue
-      const year = matchEdition(event, original)
+      const year = matchEdition(event, original, taipeiToday(now))
       if (year)
         verified.push({
           ...link,

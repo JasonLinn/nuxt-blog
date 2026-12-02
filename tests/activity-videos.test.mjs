@@ -144,3 +144,38 @@ test('an unavailable index does not suppress a qualifying local-news clip', asyn
   assert.equal(result.incomplete, true)
   assert.equal(result.candidates[0].url, clip.url)
 })
+test('a local channel cannot establish the identity of a different subtitled exhibition', () => {
+  const show = {
+    title: '虛實交映—日本當代女性藝術家的雙向感知',
+    location: '宜蘭縣羅東鎮 羅東文化工場天空藝廊',
+    event_date: '2026-11-21',
+    end_date: '2027-03-14'
+  }
+  for (const title of [
+    '2025 虛實交映—台北光雕藝術展 開幕現場',
+    '2026 虛實交映—台北青年攝影展 開幕現場',
+    '2026 虛實交映—另一檔展覽 開幕現場'
+  ]) {
+    assert.equal(matchEdition(show, { title, creator: '宜蘭新聞' }), null)
+  }
+  assert.equal(
+    matchEdition(show, {
+      title: '2026 虛實交映 日本當代女性藝術家的雙向感知 開幕現場',
+      creator: '獨立創作者'
+    }),
+    2026
+  )
+})
+
+test('a video released before opening cannot be footage of the current event', () => {
+  const title = '2026 礁溪溫泉馬拉松 起跑現場'
+  assert.equal(matchEdition(event, { title, published: '2026-01-01', creator: '宜蘭新聞' }), null)
+  assert.equal(
+    matchEdition(event, {
+      title: '2026 礁溪溫泉馬拉松 預告片',
+      published: '2026-12-01',
+      creator: '宜蘭新聞'
+    }),
+    2026
+  )
+})

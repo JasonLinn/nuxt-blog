@@ -51,7 +51,7 @@ async function fromObserve(event, q, today, signal) {
       published: v.publishedAt,
       index: 'observe'
     }))
-    .filter((v) => matchEdition(event, v))
+    .filter((v) => matchEdition(event, v, today))
 }
 
 async function fromLocalNews(event, q, today, signal) {
