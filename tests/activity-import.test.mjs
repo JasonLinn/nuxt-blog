@@ -151,7 +151,7 @@ test('only approved sources are fetched and Yilan failures remain visible', asyn
     return new Response(calendarHtml(year, year === 2026 ? [yilanRow] : []), { headers: { 'content-type': 'text/html' } })
   }
   const now = new Date('2026-10-16T00:00:00Z')
-  assert.deepEqual(activitySources.map(s => s.id), ['culture-1', 'culture-6', 'culture-7', 'yilan-site', 'culture-other', 'yilan-news', 'ncfta', 'lanyang-museum', 'sunmake', 'necoast', 'taiwan-hotspring', 'opentix-yilan'])
+  assert.deepEqual(activitySources.map(s => s.id), ['culture-1', 'culture-6', 'culture-7', 'yilan-site', 'culture-other', 'yilan-news', 'ncfta', 'lanyang-museum', 'sunmake', 'necoast', 'taiwan-hotspring', 'luodong-cwh', 'opentix-yilan'])
   let sources = await collectActivities({ fetcher: fetcher(false), now, sourceIds: ['culture-1', 'culture-6', 'culture-7', 'yilan-site'] })
   assert.equal(sources.find(s => s.source === 'yilan-site').items.length, 1)
   sources = await collectActivities({ fetcher: fetcher(true), now })
