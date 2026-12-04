@@ -541,13 +541,6 @@ const navigateToLocation = (location) => {
 const showCouponInfo = (coupon) => {
   selectedCoupon.value = coupon
   isInfoPanelOpen.value = true
-
-  nextTick(() => {
-    const panel = document.querySelector('.map-info-panel')
-    if (panel) {
-      panel.scrollIntoView({ behavior: 'smooth', block: 'end' })
-    }
-  })
 }
 
 // 高亮標記動畫
