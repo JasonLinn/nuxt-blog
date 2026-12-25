@@ -1,5 +1,5 @@
 import { couponPool } from '../utils/coupon-db.js'
-import { pool as homestayPool } from '../utils/db.js'
+import { publicArticles, publicHomestays } from '../utils/public-data.js'
 
 // 後備值（DB 異常時使用，回 0 讓 UI 維持預設）
 const FALLBACK = {
@@ -33,7 +33,7 @@ const parseCount = (settled, fallback) => {
 }
 
 export default defineEventHandler(async (event) => {
-  // 不快取：pageview 為即時遞增
+  // 回應不快取：pageview 為即時遞增；店家與旅宿數讀共用快取
   setResponseHeader(event, 'Cache-Control', 'no-store')
 
   const [pvRes, storesRes, hotelsRes] = await Promise.allSettled([
@@ -43,14 +43,12 @@ export default defineEventHandler(async (event) => {
       'pageview'
     ),
     withTimeout(
-      couponPool.query('SELECT COUNT(*)::int AS c FROM "article" WHERE "archived_at" IS NULL'),
+      publicArticles().then((rows) => ({ rows: [{ c: rows.length }] })),
       QUERY_TIMEOUT_MS,
       'partner_stores'
     ),
     withTimeout(
-      homestayPool.query(
-        `SELECT COUNT(*)::int AS c FROM public_homestays WHERE status = 'approved'`
-      ),
+      publicHomestays().then(({ homestays }) => ({ rows: [{ c: homestays.length }] })),
       QUERY_TIMEOUT_MS,
       'partner_hotels'
     ),

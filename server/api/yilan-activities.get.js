@@ -1,5 +1,5 @@
 import { getAdmin } from '../utils/admin-auth.js'
-import { publicActivity } from '../utils/security.js'
+import { publicActivities } from '../utils/public-data.js'
 import { query } from '~/server/utils/db.js'
 import { activityWindow } from '../../utils/activity-dates.js'
 import { withSiteImages } from '../utils/site-images.js'
@@ -7,17 +7,26 @@ import { withSiteImages } from '../utils/site-images.js'
 export default defineEventHandler(async event => {
   const input = getQuery(event)
   const admin = getAdmin(event)
-  const status = admin ? input.status : 'approved'
+  const status = input.status
   setHeader(event, 'Cache-Control', 'private, no-store')
   const params = [], conditions = []
   if (status) { params.push(status); conditions.push(`status = $${params.length}`) }
-  const filter = input.dateFilter === 'all' && !admin ? 'upcoming' : input.dateFilter
+  const filter = !admin && input.dateFilter === 'all' ? 'upcoming' : input.dateFilter
   const [start, end] = activityWindow(filter)
   if (start) { params.push(start); conditions.push(`COALESCE(end_date, event_date) >= $${params.length}`) }
   if (end) { params.push(end); conditions.push(`${filter === 'past' ? 'COALESCE(end_date, event_date)' : 'event_date'} <= $${params.length}`) }
+  const paging = (value, fallback, max) => Math.min(max, Math.max(0, Number.parseInt(value, 10) || fallback))
+  if (!admin) {
+    const rows = (await publicActivities()).filter((row) =>
+      (!start || row.last_day >= start) && (!end || (filter === 'past' ? row.last_day : row.first_day) <= end))
+    // 快取已依上架時間排序；過去的活動改依結束日由近到遠
+    if (filter === 'past') rows.sort((a, b) => (a.last_day < b.last_day) - (a.last_day > b.last_day))
+    const offset = input.offset ? paging(input.offset, 0, 100000) : 0
+    const limit = input.limit ? paging(input.limit, 100, 500) : rows.length
+    return { success: true, data: rows.slice(offset, offset + limit).map((row) => withSiteImages(row.activity)), total: rows.length }
+  }
   const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : ''
   const countParams = [...params]
-  const paging = (value, fallback, max) => Math.min(max, Math.max(0, Number.parseInt(value, 10) || fallback))
   let pagination = ''
   if (input.limit) { params.push(paging(input.limit, 100, 500)); pagination += ` LIMIT $${params.length}` }
   if (input.offset) { params.push(paging(input.offset, 0, 100000)); pagination += ` OFFSET $${params.length}` }
@@ -37,5 +46,5 @@ export default defineEventHandler(async event => {
       FROM yilan_activities${where} ORDER BY ${order}${pagination}`, params),
     query(`SELECT COUNT(*) AS total FROM yilan_activities${where}`, countParams)
   ])
-  return { success: true, data: (admin ? result.rows : result.rows.map(publicActivity)).map((row) => withSiteImages(row)), total: Number(count.rows[0].total) }
+  return { success: true, data: result.rows.map((row) => withSiteImages(row)), total: Number(count.rows[0].total) }
 })

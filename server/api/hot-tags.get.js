@@ -1,15 +1,4 @@
-import databaseConfig from '../../utils/database-config.cjs';
-const { databaseUrl } = databaseConfig;
-import pkg from 'pg'
-const { Pool } = pkg
-
-// 優惠券專用資料庫連線
-const couponPool = new Pool({
-  connectionString: databaseUrl('marketing'),
-  ssl: {
-    rejectUnauthorized: false
-  }
-})
+import { publicArticles } from '../utils/public-data.js'
 
 export default defineEventHandler(async (event) => {
   try {
@@ -25,23 +14,17 @@ export default defineEventHandler(async (event) => {
     ]
 
     // 為每個標籤計算總使用次數 (使用 used_times 代替 view_count)
-    const tagPromises = tagKeywords.map(async (tag) => {
-      const result = await couponPool.query(
-        `SELECT COUNT(*) as article_count, SUM(COALESCE(used_times, 0)) as total_usage
-         FROM "article" 
-         WHERE "archived_at" IS NULL
-           AND (title ILIKE $1 OR content ILIKE $1 OR tags ILIKE $1)`,
-        [`%${tag}%`]
+    const articles = await publicArticles()
+    const tagResults = tagKeywords.map((tag) => {
+      const matched = articles.filter((row) =>
+        [row.title, row.content, row.tags].some((value) => value?.includes(tag))
       )
-      
       return {
         tag,
-        totalViews: parseInt(result.rows[0]?.total_usage || 0) + parseInt(result.rows[0]?.article_count || 0)
+        totalViews: matched.reduce((sum, row) => sum + (row.used_times || 0), matched.length)
       }
     })
 
-    const tagResults = await Promise.all(tagPromises)
-    
     // 按使用量和文章數排序，取前 N 個
     const hotTags = tagResults
       .filter(item => item.totalViews > 0)

@@ -1,23 +1,16 @@
-import pool from '~/server/utils/db.js';
+import { publicFeatures } from '../utils/public-data.js';
 
 export default defineEventHandler(async (event) => {
   try {
-    // 從資料庫獲取啟用的特色項目
-    const query = `
-      SELECT name, type 
-      FROM feature_items 
-      WHERE is_active = true 
-      ORDER BY type, sort_order, name
-    `;
+    // 獲取啟用的特色項目
+    const rows = await publicFeatures();
 
-    const result = await pool.query(query);
-    
     // 按類型分組
-    const themeFeatures = result.rows
+    const themeFeatures = rows
       .filter(item => item.type === 'theme')
       .map(item => item.name);
       
-    const serviceAmenities = result.rows
+    const serviceAmenities = rows
       .filter(item => item.type === 'service')
       .map(item => item.name);
 

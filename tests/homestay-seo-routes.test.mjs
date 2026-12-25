@@ -13,8 +13,11 @@ async function load(name) {
   const outfile = resolve(`.cache/seo-tests/${name}.mjs`);
   await build({ entryPoints: [`server/api/${name}.js`], outfile, bundle: true, platform: 'node', format: 'esm', packages: 'external', logLevel: 'silent', plugins: [{
     name: 'mock-db', setup(builder) {
-      builder.onResolve({ filter: /\/db\.js$/ }, () => ({ path: 'db', namespace: 'test' }));
-      builder.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: 'export const pool = { query: (...args) => globalThis.seoDb(...args) };' }));
+      builder.onResolve({ filter: /\/(coupon-)?db\.js$/ }, () => ({ path: 'db', namespace: 'test' }));
+      // 快取另由 public-cache.test.mjs 測試；這裡每次都直接讀假資料庫
+      builder.onResolve({ filter: /\/public-cache\.js$/ }, () => ({ path: 'cache', namespace: 'test-cache' }));
+      builder.onLoad({ filter: /.*/, namespace: 'test-cache' }, () => ({ contents: 'export const readPublic = async (group, load) => JSON.parse(JSON.stringify(await load()));' }));
+      builder.onLoad({ filter: /.*/, namespace: 'test' }, () => ({ contents: 'export const pool = { query: (...args) => globalThis.seoDb(...args) }; export const couponPool = pool;' }));
       // Nitro 在 build 時產生的已部署圖片清單；測試用空清單（不改寫圖片網址）
       builder.onResolve({ filter: /^#public-image-files$/ }, () => ({ path: 'public-image-files', namespace: 'test-images' }));
       builder.onLoad({ filter: /.*/, namespace: 'test-images' }, () => ({ contents: 'export default [];' }));
@@ -36,7 +39,7 @@ const list = await load('fetchBnbs');
 
 test('unknown/unpublished detail is 404; database outage is 503, never a false removal', async () => {
   globalThis.seoDb = async sql => {
-    if (sql.includes('FROM homestays')) assert.match(sql, /h\.status = 'approved'/);
+    if (sql.includes('FROM public_homestays')) assert.match(sql, /h\.status = 'approved'/);
     return { rows: [] };
   };
   assert.equal((await request(detail, 'id=missing')).status, 404);
@@ -46,15 +49,32 @@ test('unknown/unpublished detail is 404; database outage is 503, never a false r
   assert.doesNotMatch(JSON.stringify(outage.body), /private database failure/);
 });
 
-test('out-of-range list retains total count and uses a stable approved-only ordering', async () => {
+const stay = id => ({ id, name: `民宿${id}`, location: '羅東鎮', images: [], theme_features: [], service_amenities: [], latitude: '24.6', longitude: '121.7' });
+
+test('list and detail only load approved homestays, and reading a page never writes', async () => {
+  const statements = [];
   globalThis.seoDb = async sql => {
-    if (sql.includes('FROM homestays')) assert.match(sql, /h\.status = 'approved'/);
-    if (sql.includes('COUNT(*)')) return { rows: [{ total: '42' }] };
-    if (sql.includes('ORDER BY')) assert.match(sql, /NULLS LAST, h\.id ASC/);
-    return { rows: [] };
+    statements.push(sql);
+    if (!sql.includes('FROM public_homestays')) return { rows: [] };
+    assert.match(sql, /h\.available = true AND h\.status = 'approved'/);
+    return { rows: Array.from({ length: 42 }, (_, i) => stay(String(i).padStart(3, '0'))) };
   };
   const r = await request(list, 'page=99');
   assert.equal(r.status, 200);
   assert.equal(r.body.total_count, 42);
   assert.equal(r.body.total_pages, 4);
+  const found = await request(detail, 'id=007');
+  assert.equal(found.status, 200);
+  assert.equal(found.body.bnb.id, '007');
+  assert.ok(statements.every(sql => !/\b(UPDATE|INSERT|SET CLIENT_ENCODING)\b/i.test(sql)));
+});
+
+test('an association listing id opens the homestay it is linked to', async () => {
+  globalThis.seoDb = async sql => {
+    if (sql.includes('FROM public_homestays')) return { rows: [stay('007')] };
+    if (sql.includes('association_member_links')) return { rows: [{ external_id: '88', homestay_id: '007' }] };
+    return { rows: [] };
+  };
+  assert.equal((await request(detail, 'id=ythma_88')).body.bnb.id, '007');
+  assert.equal((await request(detail, 'id=ythma_99')).status, 404);
 });

@@ -1,12 +1,11 @@
-import { couponPool } from '~/server/utils/coupon-db'
+import { publicRelatives } from '~/server/utils/public-data.js'
 import { withSiteImages } from '~/server/utils/site-images.js'
 
 export default defineEventHandler(async (event) => {
   const relativeId = getRouterParam(event, 'id')
 
-  const relativeRecord = await couponPool
-    .query('SELECT * FROM "relative" WHERE "id" = $1;', [relativeId])
-    .then((result) => result.rows?.[0])
+  const relativeRecord = await publicRelatives()
+    .then((rows) => rows.find((row) => String(row.id) === relativeId))
     .catch((error) => {
       console.error(error)
       throw createError({

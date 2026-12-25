@@ -563,6 +563,8 @@ const handleKeydown = (event) => {
 onMounted(() => {
   // 添加鍵盤事件監聽器
   window.addEventListener('keydown', handleKeydown)
+  // 瀏覽數由瀏覽器送出，失敗不影響頁面
+  if (bnb.value?.id) $fetch(`/api/homestays/view/${bnb.value.id}`, { method: 'POST' }).catch(() => {})
 })
 
 // 組件卸載時清理事件監聽器

@@ -1,5 +1,6 @@
 import { couponPool } from '../../utils/coupon-db.js'
 import { getAdmin } from '../../utils/admin-auth.js'
+import { publicArticles } from '../../utils/public-data.js'
 import { withSiteImages } from '../../utils/site-images.js'
 
 export default defineEventHandler(async (event) => {
@@ -13,22 +14,19 @@ export default defineEventHandler(async (event) => {
       })
     }
 
-    const isAdmin = Boolean(getAdmin(event))
-    const archivedFilter = isAdmin ? '' : ' AND "archived_at" IS NULL'
+    // 管理員要看到封存與即時資料，直接查資料庫；其他人讀共用快取（只含未封存）
+    const article = getAdmin(event)
+      ? (await couponPool.query('SELECT * FROM article WHERE id = $1', [articleId])).rows[0]
+      : (await publicArticles()).find((row) => String(row.id) === articleId)
 
-    const articleRecord = await couponPool.query(
-      `SELECT * FROM article WHERE id = $1${archivedFilter}`,
-      [articleId]
-    )
-
-    if (articleRecord.rows.length === 0) {
+    if (!article) {
       throw createError({
         statusCode: 404,
         statusMessage: '找不到此優惠券'
       })
     }
 
-    return withSiteImages(articleRecord.rows[0])
+    return withSiteImages(article)
   } catch (error) {
     console.error('取得優惠券詳情錯誤:', error)
     

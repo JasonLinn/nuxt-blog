@@ -1,5 +1,4 @@
-import { pool } from '../utils/db.js'
-import { couponPool } from '../utils/coupon-db.js'
+import { publicActivities, publicArticles, publicHomestays } from '../utils/public-data.js'
 import { taipeiDate } from '../../utils/activity-seo.js'
 
 const siteUrl = 'https://yilanpass.com'
@@ -21,15 +20,11 @@ async function section(title, load) {
 
 export default defineEventHandler(async (event) => {
   setHeader(event, 'Content-Type', 'text/markdown; charset=utf-8')
-  setHeader(event, 'Cache-Control', 'public, max-age=60, s-maxage=60')
+  setHeader(event, 'Cache-Control', 'public, max-age=60, s-maxage=3600')
 
   const homestays = await section('宜蘭合法民宿', async () => {
-    const { rows } = await pool.query(`
-      SELECT id, name, city, location
-      FROM public_homestays
-      WHERE status = 'approved' AND available = true
-      ORDER BY city, name
-    `)
+    const order = (row) => `${row.city ?? '\uffff'}\u0000${row.name}`
+    const rows = [...(await publicHomestays()).homestays].sort((a, b) => (order(a) < order(b) ? -1 : 1))
     return rows.map((row) => {
       const area = [row.city, row.location].filter(Boolean).join(' ')
       return `- [${linkText(row.name)}](${siteUrl}/homestays/${encodeURIComponent(row.id)})${
@@ -39,12 +34,7 @@ export default defineEventHandler(async (event) => {
   })
 
   const coupons = await section('宜蘭店家優惠券', async () => {
-    const { rows } = await couponPool.query(`
-      SELECT id, title, township
-      FROM "article"
-      WHERE "archived_at" IS NULL
-      ORDER BY id DESC
-    `)
+    const rows = await publicArticles()
     return rows.map((row) => {
       const town = Array.isArray(row.township) ? row.township[0] : row.township
       return `- [${linkText(row.title)}](${siteUrl}/articles/${encodeURIComponent(row.id)})${
@@ -54,12 +44,9 @@ export default defineEventHandler(async (event) => {
   })
 
   const activities = await section('宜蘭活動', async () => {
-    const { rows } = await pool.query(`
-      SELECT id, title, event_date, end_date, location
-      FROM yilan_activities
-      WHERE status = 'approved'
-      ORDER BY event_date DESC
-    `)
+    const rows = [...(await publicActivities())]
+      .sort((a, b) => (a.first_day < b.first_day) - (a.first_day > b.first_day))
+      .map((row) => row.activity)
     return rows.map((row) => {
       const start = taipeiDate(row.event_date)
       const end = taipeiDate(row.end_date)

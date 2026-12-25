@@ -1,37 +1,14 @@
-import databaseConfig from '../../../utils/database-config.cjs';
-const { databaseUrl } = databaseConfig;
-import pkg from 'pg'
-const { Pool } = pkg
-
-// 優惠券專用資料庫連線
-const couponPool = new Pool({
-  connectionString: databaseUrl('marketing'),
-  ssl: {
-    rejectUnauthorized: false
-  }
-})
+import { publicArticles, publicRelatives } from '../../utils/public-data.js'
 
 export default defineEventHandler(async (event) => {
   try {
-    console.log('Launch Schedule API - Fetching all articles')
-
-    // 查詢文章表格
-    const articleQuery = 'SELECT * FROM "article" WHERE "archived_at" IS NULL ORDER BY updated_at DESC'
-    
-    // 查詢代訂服務表格
-    const relativeQuery = 'SELECT * FROM "relative" ORDER BY updated_at DESC'
-    
-    console.log('Article Query:', articleQuery)
-    console.log('Relative Query:', relativeQuery)
-
-    // 執行查詢
-    const [articleResult, relativeResult] = await Promise.all([
-      couponPool.query(articleQuery).catch(() => ({ rows: [] })),
-      couponPool.query(relativeQuery).catch(() => ({ rows: [] }))
+    const [articles, relatives] = await Promise.all([
+      publicArticles().catch(() => []),
+      publicRelatives().catch(() => [])
     ])
 
     // 為代訂服務添加標識
-    const relativeItems = relativeResult.rows.map(item => ({
+    const relativeItems = relatives.map(item => ({
       ...item,
       isReferral: true,
       isreferral: true,
@@ -39,7 +16,7 @@ export default defineEventHandler(async (event) => {
     }))
     
     // 為文章添加來源標識
-    const articleItems = articleResult.rows.map(item => ({
+    const articleItems = articles.map(item => ({
       ...item,
       source: 'article'
     }))
@@ -55,8 +32,8 @@ export default defineEventHandler(async (event) => {
     })
 
     console.log('Query successful:', { 
-      articles: articleResult.rows.length,
-      relatives: relativeResult.rows.length,
+      articles: articles.length,
+      relatives: relatives.length,
       total: allItems.length 
     })
 

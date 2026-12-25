@@ -1,5 +1,5 @@
 import { getAdmin } from '../../utils/admin-auth.js'
-import { publicActivity } from '../../utils/security.js'
+import { publicActivities } from '../../utils/public-data.js'
 import { withSiteImages } from '../../utils/site-images.js'
 import { query } from '~/server/utils/db.js'
 import { publicVideo } from '../../services/activity-videos.js'
@@ -17,6 +17,16 @@ export default defineEventHandler(async (event) => {
     
     const admin = getAdmin(event)
     setHeader(event, 'Cache-Control', 'private, no-store')
+    if (!admin) {
+      const row = (await publicActivities()).find(({ activity }) => activity.id === parseInt(id))
+      if (!row) throw createError({ statusCode: 404, statusMessage: 'Activity not found' })
+      return {
+        success: true,
+        data: withSiteImages({ ...row.activity, video: row.video }),
+        message: 'Activity fetched successfully'
+      }
+    }
+
     const sql = `
       SELECT 
         id, title, description, images, event_date, event_time, end_date, end_time, is_multi_day,
@@ -30,7 +40,7 @@ export default defineEventHandler(async (event) => {
         to_jsonb(yilan_activities)->>'last_synced_at' AS last_synced_at,
         to_jsonb(yilan_activities)->'video_lookup' AS video_lookup
       FROM yilan_activities 
-      WHERE id = $1 ${admin ? '' : "AND status = 'approved'"}
+      WHERE id = $1
     `
     
     const result = await query(sql, [parseInt(id)])
@@ -46,7 +56,7 @@ export default defineEventHandler(async (event) => {
     delete activity.video_lookup
     return {
       success: true,
-      data: withSiteImages(admin ? activity : publicActivity(activity)),
+      data: withSiteImages(activity),
       message: 'Activity fetched successfully'
     }
     

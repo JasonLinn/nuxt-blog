@@ -1,11 +1,8 @@
-import { pool } from '../utils/db.js';
+import { publicHomestays } from '../utils/public-data.js';
 import { toSiteImageUrl } from '../utils/site-images.js';
 
 export default defineEventHandler(async (event) => {
   try {
-    // 設定客戶端編碼為 UTF-8
-    await pool.query('SET CLIENT_ENCODING TO UTF8');
-    
     const query = getQuery(event);
     const { id } = query;
 
@@ -18,13 +15,6 @@ export default defineEventHandler(async (event) => {
 
     // 保持ID為字符串格式，避免前導零被丟失
     let homestayId = String(id).trim();
-    if (homestayId.startsWith('ythma_')) {
-      const linked = await pool.query(`SELECT l.homestay_id FROM association_member_links l
-        JOIN public_homestays h ON h.id=l.homestay_id
-        WHERE l.source_id='ythma' AND l.external_id=$1`, [homestayId.slice(6)]);
-      if (linked.rows[0]) homestayId = linked.rows[0].homestay_id;
-    }
-    
     if (!homestayId) {
       return {
         success: false,
@@ -32,65 +22,18 @@ export default defineEventHandler(async (event) => {
       };
     }
 
-    console.log('查詢民宿詳情，ID:', homestayId, '(類型: string)');
+    const { homestays, pricing, links } = await publicHomestays();
 
-    // 獲取民宿基本資訊
-    const homestayQuery = `
-      SELECT 
-        h.id,
-        h.name,
-        h.location,
-        h.city,
-        h.image_url,
-        h.images,
-        h.website,
-        h.phone,
-        h.social_line,
-        h.social_instagram,
-        h.social_facebook,
-        h.capacity_description,
-        h.min_guests,
-        h.max_guests,
-        h.theme_features,
-        h.service_amenities,
-        h.min_price,
-        h.max_price,
-        h.average_price,
-        h.rating,
-        h.total_reviews,
-        h.featured,
-        h.view_count
-      FROM public_homestays h
-      WHERE h.id = $1 AND h.available = true AND h.status = 'approved'
-    `;
-
-    console.log('執行查詢:', homestayQuery, '參數:', [homestayId]);
-    const homestayResult = await pool.query(homestayQuery, [homestayId]);
-    console.log('查詢結果數量:', homestayResult.rows.length);
-    
-    if (homestayResult.rows.length === 0) {
-      throw createError({ statusCode: 404, statusMessage: 'Homestay Not Found' });
+    // 協會編號已連結到本站民宿時，改用本站的 ID
+    if (homestayId.startsWith('ythma_')) {
+      const linked = links.find((link) => link.external_id === homestayId.slice(6));
+      if (linked) homestayId = linked.homestay_id;
     }
 
-    const homestay = homestayResult.rows[0];
-    console.log('找到民宿:', homestay.name);
-
-    
-    // 獲取價格選項
-    const pricingQuery = `
-      SELECT 
-        price_description,
-        price_amount,
-        is_weekday,
-        is_package
-      FROM homestay_pricing 
-      WHERE homestay_id = $1
-      ORDER BY price_amount
-    `;
-
-    const pricingResult = await pool.query(pricingQuery, [homestayId]);
-
-    console.log('價格選項數量:', pricingResult.rows.length);
+    const homestay = homestays.find((row) => row.id === homestayId);
+    if (!homestay) {
+      throw createError({ statusCode: 404, statusMessage: 'Homestay Not Found' });
+    }
 
     // 處理圖片資料 - 優先使用 images 陣列
     let imageUrls = [];
@@ -140,7 +83,7 @@ export default defineEventHandler(async (event) => {
     };
 
     // 處理價格資訊
-    pricingResult.rows.forEach(pricing => {
+    pricing.filter((row) => row.homestay_id === homestayId).forEach(pricing => {
       const formattedPrice = `NT$ ${new Intl.NumberFormat('zh-TW').format(pricing.price_amount)}`;
       
       if (pricing.is_package) {
@@ -157,14 +100,6 @@ export default defineEventHandler(async (event) => {
         }
       }
     });
-
-    // 更新查看次數
-    const updateViewQuery = `
-      UPDATE homestays 
-      SET view_count = view_count + 1 
-      WHERE id = $1
-    `;
-    await pool.query(updateViewQuery, [homestayId]);
 
     return {
       success: true,

@@ -54,6 +54,7 @@
     "@nuxtjs/sitemap": "^7.4.3",
     "@pinia/nuxt": "^0.5.1",
     "@types/leaflet": "^1.9.22",
+    "@vercel/functions": "3.13.0",
     "axios": "^1.7.2",
     "bcryptjs": "^3.0.2",
     "bootstrap": "^5.3.3",

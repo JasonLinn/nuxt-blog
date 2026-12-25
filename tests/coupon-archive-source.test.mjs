@@ -6,31 +6,42 @@ import { effectScope, nextTick, reactive, ref, watch } from 'vue'
 
 const source = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
 
-test('public coupon list filters archived coupons', async () => {
-  const articlesApi = await source('server/api/articles.get.js')
+// 公開頁面共用 public-data.js 的快取，封存過濾寫在載入優惠券的那一句 SQL
+const publicArticlesLoader = async () => {
+  const publicData = await source('server/utils/public-data.js')
+  return publicData.match(/export const publicArticles[\s\S]*?\n {2}\}\)/)[0]
+}
 
-  assert.match(articlesApi, /archived_at"?\s+IS\s+NULL/i)
+test('public coupon surfaces read the shared data, which excludes archived coupons', async () => {
+  assert.match(await publicArticlesLoader(), /archived_at"?\s+IS\s+NULL/i)
+
+  for (const path of [
+    'server/api/articles.get.js',
+    'server/api/articles/[id].get.js',
+    'server/api/hot-tags.get.js',
+    'server/api/site-stats.get.js',
+    'server/api/articles/launch-schedule.get.js',
+    'server/routes/sitemap.xml.ts',
+    'server/routes/llms-full.txt.get.js'
+  ]) {
+    assert.match(await source(path), /publicArticles/, path)
+  }
 })
 
-test('public coupon detail rejects archived coupons', async () => {
+test('only admins bypass the shared data on the coupon detail', async () => {
   const detailApi = await source('server/api/articles/[id].get.js')
 
-  assert.match(detailApi, /archived_at"?\s+IS\s+NULL/i)
+  assert.equal(detailApi.match(/FROM article/g).length, 1)
+  assert.match(detailApi, /getAdmin\(event\)\s*\?\s*\(await couponPool\.query\('SELECT \* FROM article/)
 })
 
-test('public secondary coupon surfaces filter archived coupons', async () => {
-  const [hotTagsApi, webhookApi, siteStatsApi, launchScheduleApi, viewApi] = await Promise.all([
-    source('server/api/hot-tags.get.js'),
+test('other coupon surfaces that query directly filter archived coupons', async () => {
+  const [webhookApi, viewApi] = await Promise.all([
     source('server/api/webhook.post.js'),
-    source('server/api/site-stats.get.js'),
-    source('server/api/articles/launch-schedule.get.js'),
     source('server/api/articles/view/[id].post.js')
   ])
 
-  assert.match(hotTagsApi, /archived_at"?\s+IS\s+NULL/i)
   assert.match(webhookApi, /archived_at"?\s+IS\s+NULL/i)
-  assert.match(siteStatsApi, /archived_at"?\s+IS\s+NULL/i)
-  assert.match(launchScheduleApi, /archived_at"?\s+IS\s+NULL/i)
   assert.match(viewApi, /archived_at"?\s+IS\s+NULL/i)
 })
 

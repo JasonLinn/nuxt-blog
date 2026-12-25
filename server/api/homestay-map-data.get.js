@@ -1,4 +1,4 @@
-import { pool } from '../utils/db.js';
+import { publicHomestays } from '../utils/public-data.js';
 import { toSiteImageUrl } from '../utils/site-images.js';
 
 /**
@@ -8,9 +8,6 @@ import { toSiteImageUrl } from '../utils/site-images.js';
 
 export default defineEventHandler(async (event) => {
   try {
-    // 設定客戶端編碼為 UTF-8
-    await pool.query('SET CLIENT_ENCODING TO UTF8');
-    
     const query = getQuery(event);
     
     // 獲取篩選參數
@@ -20,67 +17,17 @@ export default defineEventHandler(async (event) => {
       limit: Math.min(parseInt(query.limit) || 50, 100)
     };
 
-    // 建構查詢條件
-    const whereConditions = [
-      'available = true',
-      'status = \'approved\'',
-      'latitude IS NOT NULL',
-      'longitude IS NOT NULL'
-    ];
-    
-    const params = [];
-    let paramIndex = 1;
-
-    // 地區篩選
-    if (filters.area) {
-      whereConditions.push(`location ILIKE $${paramIndex}`);
-      params.push(`%${filters.area}%`);
-      paramIndex++;
-    }
-
-    // 精選民宿篩選
-    if (filters.featured_only) {
-      whereConditions.push('featured = true');
-    }
-
-    // 建構查詢
-    const homestayQuery = `
-      SELECT 
-        id,
-        name,
-        location,
-        city,
-        latitude,
-        longitude,
-        image_url,
-        images,
-        website,
-        phone,
-        min_price,
-        max_price,
-        average_price,
-        rating,
-        total_reviews,
-        featured,
-        capacity_description,
-        min_guests,
-        max_guests
-      FROM public_homestays
-      WHERE ${whereConditions.join(' AND ')}
-      ORDER BY 
-        featured DESC,
-        rating DESC NULLS LAST,
-        total_reviews DESC NULLS LAST
-      LIMIT $${paramIndex}
-    `;
-
-    params.push(filters.limit);
-
-    console.log('執行民宿地圖查詢:', homestayQuery);
-    console.log('參數:', params);
-
-    const result = await pool.query(homestayQuery, params);
-    const homestays = result.rows;
+    // 精選優先，其次評分、評論數由高到低（沒有值的排最後）
+    const high = (a, b) => (b == null ? -Infinity : Number(b)) - (a == null ? -Infinity : Number(a)) || 0;
+    const area = filters.area.toLowerCase();
+    const homestays = (await publicHomestays()).homestays
+      .filter((h) =>
+        h.latitude != null && h.longitude != null &&
+        (!area || String(h.location ?? '').toLowerCase().includes(area)) &&
+        (!filters.featured_only || h.featured === true)
+      )
+      .sort((a, b) => (b.featured === true) - (a.featured === true) || high(a.rating, b.rating) || high(a.total_reviews, b.total_reviews))
+      .slice(0, filters.limit);
 
     // 轉換為地圖資料格式
     const mapData = homestays.map(homestay => {
